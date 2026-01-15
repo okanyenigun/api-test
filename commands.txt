@@ -1,0 +1,84 @@
+# ========================================
+# LIGHT TESTS - For initial discovery
+# ========================================
+
+# Smoke Test - Quick sanity check
+docker exec -it demo_k6 k6 run /scripts/smoke.js
+
+# Baseline Capacity Test - Smooth ramp to find limits
+docker exec -it demo_k6 k6 run /scripts/baseline.js
+
+# Stepped Baseline Test - Step-by-step capacity discovery
+docker exec -it demo_k6 k6 run /scripts/baseline_stepped.js
+
+# Constant Rate Baseline Test
+docker exec -it demo_k6 k6 run \
+  -e RATE=100 \
+  -e DURATION=60s \
+  -e WORK_MS=20 \
+  /scripts/baseline_rps.js
+
+# ========================================
+# HEAVY TESTS - For powerful systems 🔥
+# ========================================
+
+# Heavy Stepped Baseline - High RPS steps
+docker exec -it demo_k6 k6 run \
+  -e RPS_STEPS=100,250,500,750,1000,1500 \
+  -e STAGE_DURATION=2m \
+  -e WORK_MS=50 \
+  /scripts/baseline_stepped.js
+
+# Stress Test - Find breaking point (up to 2000 RPS)
+docker exec -it demo_k6 k6 run \
+  -e START_RPS=100 \
+  -e PEAK_RPS=2000 \
+  -e RAMP_DURATION=10m \
+  -e PLATEAU_DURATION=5m \
+  -e WORK_MS=50 \
+  /scripts/stress.js
+
+# Quick Stress Test - Faster breaking point test
+docker exec -it demo_k6 k6 run \
+  -e START_RPS=100 \
+  -e PEAK_RPS=1000 \
+  -e RAMP_DURATION=5m \
+  -e PLATEAU_DURATION=2m \
+  -e WORK_MS=30 \
+  /scripts/stress.js
+
+# EXTREME Stress Test - Maximum load (up to 3000 RPS)
+docker exec -it demo_k6 k6 run \
+  -e START_RPS=200 \
+  -e PEAK_RPS=3000 \
+  -e RAMP_DURATION=15m \
+  -e PLATEAU_DURATION=5m \
+  -e WORK_MS=80 \
+  /scripts/stress.js
+
+# ========================================
+# CUSTOM CONFIGURATIONS
+# ========================================
+
+# Custom Baseline
+docker exec -it demo_k6 k6 run \
+  -e START_RPS=100 \
+  -e PEAK_RPS=1000 \
+  -e RAMP_DURATION=8m \
+  -e PLATEAU_DURATION=4m \
+  -e WORK_MS=50 \
+  /scripts/baseline.js
+
+# Custom Stepped - Your own RPS levels
+docker exec -it demo_k6 k6 run \
+  -e RPS_STEPS=200,400,600,800,1000,1500,2000 \
+  -e STAGE_DURATION=2m \
+  -e WORK_MS=50 \
+  /scripts/baseline_stepped.js
+
+# High Constant Rate Test
+docker exec -it demo_k6 k6 run \
+  -e RATE=500 \
+  -e DURATION=5m \
+  -e WORK_MS=50 \
+  /scripts/baseline_rps.js
