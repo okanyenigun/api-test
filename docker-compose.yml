@@ -21,14 +21,14 @@ services:
     deploy:
       resources: 
         limits:
-          cpus: "4.0"
-          memory: 2G
+          cpus: "1.0"
+          memory: 512M
     command: >
       uvicorn app.main:app
       --host 0.0.0.0
       --port 8000
-      --workers 16
-      --backlog 2048
+      --workers 4
+      --backlog 512
 
   db:
     image: postgres:16

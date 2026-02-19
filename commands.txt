@@ -82,3 +82,79 @@ docker exec -it demo_k6 k6 run \
   -e DURATION=5m \
   -e WORK_MS=50 \
   /scripts/baseline_rps.js
+
+# ========================================
+# STRESS TESTS - System Breaking Point
+# ========================================
+# Purpose: Understand system behavior beyond capacity
+# - Find breaking point traffic level
+# - Observe failure modes (gradual vs sudden)
+# - Test recovery behavior
+# - Identify manual intervention needs
+
+# Quick Stress Test - Fast iteration (4 min)
+./run_stress_test.sh quick
+
+# Conservative Stress Test - Safe exploration (7.5 min)
+./run_stress_test.sh conservative
+
+# Moderate Stress Test - Balanced default (8.5 min)
+./run_stress_test.sh moderate
+
+# Aggressive Stress Test - Push hard (12.5 min)
+./run_stress_test.sh aggressive
+
+# CPU Stress Test - CPU-bound workload (8.5 min)
+./run_stress_test.sh cpu
+
+# Cache Stress Test - Cache layer (8.5 min)
+./run_stress_test.sh cache
+
+# Long Soak Test - Production-like sustained load (25 min)
+./run_stress_test.sh soak
+
+# Custom Stress Test - Manual parameters
+BASELINE_RPS=100 STRESS_RPS=2000 BREAKING_RPS=4000 \
+WORK_MS=50 ENDPOINT=/work \
+./run_stress_test.sh custom
+
+# Stress Test with Docker (without script)
+docker run --rm \
+  --network=api-load-testing-demo_default \
+  -v $(pwd)/loadtests/k6:/scripts \
+  -e BASE_URL=http://nginx \
+  -e BASELINE_RPS=100 \
+  -e STRESS_RPS=3000 \
+  -e BREAKING_RPS=6000 \
+  -e WORK_MS=50 \
+  grafana/k6:latest run /scripts/stress.js
+
+# ========================================
+# MONITORING DURING TESTS
+# ========================================
+
+# Watch container resource usage
+docker stats demo_api
+
+# Watch application logs
+docker logs -f demo_api
+
+# Check database connections
+docker exec -it demo_db psql -U app -d appdb -c "SELECT count(*) FROM pg_stat_activity;"
+
+# Watch database connections continuously
+watch -n 2 'docker exec demo_db psql -U app -d appdb -c "SELECT count(*) FROM pg_stat_activity;"'
+
+# Check Redis connections
+docker exec -it demo_redis redis-cli CLIENT LIST | wc -l
+
+# Check Prometheus metrics
+curl http://localhost:8000/metrics
+
+# ========================================
+# STRESS TEST REFERENCE
+# ========================================
+# Quick Reference: STRESS_TEST_QUICKREF.md
+# Detailed Guide: loadtests/k6/STRESS_TEST_GUIDE.md
+# Test Script: loadtests/k6/stress.js
+# Runner Script: ./run_stress_test.sh --help

@@ -97,11 +97,43 @@ def catalog():
 @app.get("/work")
 def work(ms: int = Query(20, ge=0, le=2000)):
     """
-    Deterministic workload endpoint.
-    ms controls simulated work duration.
+    Mixed workload endpoint: CPU + I/O + memory allocation.
+    Simulates real application work, not just sleep.
     """
-    time.sleep(ms / 1000.0)
-    return {"status": "ok", "work_ms": ms}
+    # CPU work: prime calculation
+    start = time.perf_counter()
+    target_duration = ms / 1000.0
+    
+    # Do CPU-intensive work for ~70% of the time
+    cpu_end = start + (target_duration * 0.7)
+    primes = []
+    n = 2
+    while time.perf_counter() < cpu_end:
+        is_prime = True
+        for i in range(2, int(math.sqrt(n)) + 1):
+            if n % i == 0:
+                is_prime = False
+                break
+        if is_prime:
+            primes.append(n)
+        n += 1
+    
+    # Memory allocation work
+    data = [i ** 2 for i in range(1000)]
+    
+    # I/O simulation for remaining ~30%
+    remaining = target_duration - (time.perf_counter() - start)
+    if remaining > 0:
+        time.sleep(remaining)
+    
+    actual_ms = int((time.perf_counter() - start) * 1000)
+    return {
+        "status": "ok",
+        "work_ms": ms,
+        "actual_ms": actual_ms,
+        "primes_found": len(primes),
+        "workload": "cpu+memory+io"
+    }
 
 
 @app.get("/cpu")
